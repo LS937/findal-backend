@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.log
+
+# Reference clone of the Langfuse OSS project — not used by any of our code,
+# and has its own .git, which git can only track as a broken embedded-repo
+# pointer otherwise.
+langfuse/
+langfuse_setup/
