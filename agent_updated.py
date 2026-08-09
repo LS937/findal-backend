@@ -61,11 +61,13 @@ async def chat(query: Query):
     async def event_generator():
         last_index = 0
         max_wait = 600  # 10 minutes timeout
-        wait_time = 0
+        wait_time = 0.0
+        poll_interval = 0.02  # 20ms — keeps token reveal close to real generation speed
 
         while wait_time < max_wait:
-            # Get new events from Redis
-            events = stream_store.get_events(job_id, last_index)
+            # Get new events from Redis (offloaded — these are sync/blocking calls
+            # and Redis is a remote network hop in production, not localhost)
+            events = await asyncio.to_thread(stream_store.get_events, job_id, last_index)
 
             # Yield new events
             for event in events:
@@ -73,18 +75,18 @@ async def chat(query: Query):
                 last_index += 1
 
             # Check if job is complete
-            if stream_store.is_complete(job_id):
+            if await asyncio.to_thread(stream_store.is_complete, job_id):
                 break
 
             # Check for errors
-            error = stream_store.get_error(job_id)
+            error = await asyncio.to_thread(stream_store.get_error, job_id)
             if error:
                 yield f"data: {json.dumps({'type': 'error', 'message': error})}\n\n"
                 break
 
             # Check job status in RQ
             try:
-                rq_job = queue.fetch_job(job_id)
+                rq_job = await asyncio.to_thread(queue.fetch_job, job_id)
                 if rq_job and rq_job.is_failed:
                     error_msg = (
                         str(rq_job.exc_info) if rq_job.exc_info else "Job failed"
@@ -95,8 +97,8 @@ async def chat(query: Query):
                 pass
 
             # Small delay before next check
-            await asyncio.sleep(0.1)
-            wait_time += 0.1
+            await asyncio.sleep(poll_interval)
+            wait_time += poll_interval
 
         # Timeout reached
         if wait_time >= max_wait:
