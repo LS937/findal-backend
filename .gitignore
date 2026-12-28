@@ -11,3 +11,7 @@ __pycache__/
 # pointer otherwise.
 langfuse/
 langfuse_setup/
+
+# Test artifacts
+.pytest_cache/
+.coverage
