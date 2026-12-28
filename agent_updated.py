@@ -8,7 +8,6 @@ import os
 import uvicorn
 import asyncio
 from queue_setup.connection import queue, redis_conn
-from queue_setup.worker import process_query
 from queue_setup.stream_store import StreamStore
 
 load_dotenv()
@@ -46,9 +45,10 @@ async def chat(query: Query):
         Enqueue the chat query and stream results.
     """
 
-    # Enqueue job to RQ worker
+    # Enqueue job to RQ worker. Referenced by path, not imported: importing the
+    # worker opens the embedded Qdrant store, which only one process can lock.
     job = queue.enqueue(
-        process_query,
+        "queue_setup.worker.process_query",
         message=query.message,
         user_id=query.userId,
         chat_id=query.chatId,

@@ -79,7 +79,9 @@ async def _async_process_query(job_id: str, message: str, user_id: str, chat_id:
 
     # Get relevant memories (best-effort — a memory-store outage must not block the chat)
     try:
-        relevant_memories = mem_client.search(query=message, user_id=user_id)
+        relevant_memories = mem_client.search(
+            query=message, filters={"user_id": user_id}
+        )
         memories = [
             f"ID: {memory.get('id')}, Memory : {memory.get('memory')}"
             for memory in relevant_memories.get("results", [])

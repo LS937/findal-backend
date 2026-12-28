@@ -1,7 +1,11 @@
 import os
 
+from dotenv import load_dotenv
 from langchain_core.tools import tool
 from linkup import LinkupClient
+
+# Must run before the client below, which reads the key at import time
+load_dotenv()
 
 client = LinkupClient(api_key=os.getenv("LINKUP_API_KEY"))
 
